@@ -123,15 +123,16 @@ function vid(u){u=safe(u);if(!u)return null;let x;try{x=new URL(u)}catch(e){retu
  if(h==="youtube.com"){if(m=x.pathname.match(/^\/shorts\/([\w-]{6,})/))return["https://www.youtube-nocookie.com/embed/"+m[1],"177.8%"];const id=x.searchParams.get("v");if(id&&/^[\w-]{6,}$/.test(id))return["https://www.youtube-nocookie.com/embed/"+id,"56.25%"]}
  if(h==="instagram.com"&&(m=x.pathname.match(/^\/(reel|reels|p)\/([\w-]+)/)))return["https://www.instagram.com/"+(m[1]==="p"?"p":"reel")+"/"+m[2]+"/embed","150%"];
  return null}
-let S;
+let S;const BASE=self.LR_DATA?new URL("../",location.href).href:location.href.split(/[?#]/)[0];
 const b64e=b=>{let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const b64d=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const pipe=async(bytes,st)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(st)).arrayBuffer());
 async function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));if(self.CompressionStream){try{return"z="+b64e(await pipe(b,new CompressionStream("deflate-raw")))}catch(e){}}return"p="+b64e(b)}
-async function dec(h){const[k,v]=[h.slice(0,2),h.slice(2)];let b=b64d(v);if(k==="z=")b=await pipe(b,new DecompressionStream("deflate-raw"));return JSON.parse(new TextDecoder().decode(b))}
+const pako=()=>self.pako?Promise.resolve(self.pako):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js";s.onload=()=>ok(self.pako);s.onerror=no;document.head.appendChild(s)});
+async function dec(h){const[k,v]=[h.slice(0,2),h.slice(2)];let b=b64d(v);if(k==="z="){if(self.DecompressionStream){try{b=await pipe(b,new DecompressionStream("deflate-raw"))}catch(e){b=(await pako()).inflateRaw(b)}}else b=(await pako()).inflateRaw(b)}return JSON.parse(new TextDecoder().decode(b))}
 function page(s,edit){const c=T[s.t]||T.sakura,lg=L[s.lg]||L.zh,img=okImg(s.img),v=vid(s.v);
  return{style:`--pb:${c[0]};--pi:${c[1]};--pc:${c[2]};--pa:${c[3]};--pt:${c[4]}`,
- html:`<header>${img?`<img class="av" src="${img}" alt="">`:`<div class="av">${esc(s.av||(s.name||"?").slice(0,1))}</div>`}<h3>${esc(s.name)}</h3><p>${esc(s.bio)}</p></header><main>${v?`<div class="vid" style="padding-top:${v[1]}"><iframe src="${esc(v[0])}" title="video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:""}${(s.l||[]).filter(x=>x[0]&&safe(x[1])).map(x=>`<a href="${esc(safe(x[1]))}" target="_blank" rel="noopener" data-c="${esc(x[0])}">${icHTML(x[1],x[2],x[3])}<span>${esc(x[0])}</span><span></span></a>`).join("")}</main><footer>${edit?`<a href="#" id="edit">${esc(lg.edit)}</a>｜`:""}<a href="${esc(location.href.split("#")[0])}">${esc(lg.made)}</a></footer>`}}
+ html:`<header>${img?`<img class="av" src="${img}" alt="">`:`<div class="av">${esc(s.av||(s.name||"?").slice(0,1))}</div>`}<h3>${esc(s.name)}</h3><p>${esc(s.bio)}</p></header><main>${v?`<div class="vid" style="padding-top:${v[1]}"><iframe src="${esc(v[0])}" title="video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:""}${(s.l||[]).filter(x=>x[0]&&safe(x[1])).map(x=>`<a href="${esc(safe(x[1]))}" target="_blank" rel="noopener" data-c="${esc(x[0])}">${icHTML(x[1],x[2],x[3])}<span>${esc(x[0])}</span><span></span></a>`).join("")}</main><footer>${edit?`<a href="#" id="edit">${esc(lg.edit)}</a>｜`:""}<a href="${esc(BASE)}">${esc(lg.made)}</a></footer>`}}
 function paint(el,s,edit){const p=page(s,edit);el.style.cssText=p.style;el.innerHTML=p.html}
 function gcHit(code,path,title,ev){code=String(code||"").toLowerCase().replace(/[^a-z0-9-]/g,"");if(!code)return;const q=new URLSearchParams({p:path,t:title||path,e:ev?"true":"false",r:ev?"":document.referrer,rnd:Math.random().toString(36).slice(2)});new Image().src=`https://${code}.goatcounter.com/count?${q}`}
 function texts(){document.documentElement.lang={zh:"zh-Hant",en:"en",ko:"ko"}[S.lg]||"zh-Hant";document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("lang").innerHTML=[["zh","中文"],["en","EN"],["ko","한국어"]].map(([k,n])=>`<button type="button" data-lg="${k}" aria-pressed="${S.lg===k}">${n}</button>`).join("");$("v").setAttribute("aria-label",t("video"));sw();rows()}
@@ -139,7 +140,7 @@ function rows(){$("rows").innerHTML=S.l.map((x,i)=>`<div class="row">${icHTML(x[
 function sw(){$("sw").innerHTML=TK.map((k,i)=>`<button type="button" data-th="${k}" aria-pressed="${S.t===k}"><i style="background:${T[k][3]}"></i>${esc(t("themes")[i])}</button>`).join("")}
 function avpv(){const i=okImg(S.img);$("avpv").innerHTML=i?`<img src="${i}" alt="">`:`<span class="ph" style="display:block"></span>`;$("rmimg").hidden=!i}
 let url="",short="",seq=0;
-async function upd(){paint($("pv"),S,false);try{localStorage.setItem("lp-draft",JSON.stringify(S))}catch(e){}const my=++seq;const u=location.href.split("#")[0]+"#"+await enc(S);if(my!==seq)return;url=u;short="";$("url").textContent=url;$("qrbox").classList.remove("on");self.claude?.hot?.snapshot?.(()=>S)}
+async function upd(){paint($("pv"),S,false);try{localStorage.setItem("lp-draft",JSON.stringify(S))}catch(e){}const my=++seq;const u=BASE+"#"+await enc(S);if(my!==seq)return;url=u;short="";$("url").textContent=url;$("qrbox").classList.remove("on");self.claude?.hot?.snapshot?.(()=>S)}
 function fill(){S.lg=S.lg||"zh";$("name").value=S.name||"";$("av").value=S.av||"";$("bio").value=S.bio||"";$("v").value=S.v||"";$("gc").value=S.gc||"";$("msg").textContent="";texts();avpv();upd()}
 const msg=k=>$("msg").textContent=t(k);
 $("f").addEventListener("input",e=>{const x=e.target;if(x.dataset.i){S.l[+x.dataset.i][+x.dataset.k]=x.value;if(x.dataset.k==="1"){const r=S.l[+x.dataset.i],ic=x.parentNode.firstElementChild,n=document.createElement("div");n.innerHTML=icHTML(r[1],r[2],r[3]);ic.replaceWith(n.firstElementChild)}}else if(["name","av","bio","v","gc"].includes(x.id))S[x.id]=x.value;else return;upd()});
@@ -157,8 +158,9 @@ $("short").addEventListener("click",()=>{msg("shorting");const cb="lr"+Date.now(
 $("qr").addEventListener("click",()=>{const u=shown();if(u.length>1200||!self.qrcode){msg("toolong");return}const q=qrcode(0,"M");q.addData(u);q.make();$("qrimg").src=q.createDataURL(8,4);$("qrbox").classList.add("on");msg("qrnote")});
 $("qrsave").addEventListener("click",()=>{const a=document.createElement("a");a.href=$("qrimg").src;a.download="linkripple-qr.gif";document.body.appendChild(a);a.click();a.remove()});
 async function start(d){
- const h=location.hash.slice(1);
- if(/^[zp]=/.test(h)){try{const s=await dec(h);S=s;document.body.classList.add("view");const el=$("live");el.hidden=false;paint(el,s,!/[?&]fixed\b/.test(location.search));document.title=s.name||"linkripple";document.documentElement.lang={zh:"zh-Hant",en:"en",ko:"ko"}[s.lg]||"zh-Hant";gcHit(s.gc,"/","page",false);
+ const h=self.LR_DATA||location.hash.slice(1),ed=/[?&]edit\b/.test(location.search);
+ if(ed&&/^[zp]=/.test(h)){try{S=await dec(h);history.replaceState(null,"",location.pathname+location.search);fill();return}catch(e){}}
+ if(/^[zp]=/.test(h)){try{const s=await dec(h);S=s;document.body.classList.add("view");const el=$("live");el.hidden=false;paint(el,s,!self.LR_DATA&&!/[?&]fixed\b/.test(location.search));document.title=s.name||"linkripple";document.documentElement.lang={zh:"zh-Hant",en:"en",ko:"ko"}[s.lg]||"zh-Hant";gcHit(s.gc,"/","page",false);
   el.addEventListener("click",e=>{const a=e.target.closest("a[data-c]");if(a){gcHit(s.gc,"click/"+a.dataset.c,a.dataset.c,true);return}if(e.target.id==="edit"){e.preventDefault();document.body.classList.remove("view");el.hidden=true;history.replaceState(null,"",location.pathname);fill()}});return}catch(e){}}
  let saved=null;try{saved=JSON.parse(localStorage.getItem("lp-draft"))}catch(e){}
  S=(d&&d.l)?d:(saved&&saved.l)?saved:structuredClone(DEF);fill()
