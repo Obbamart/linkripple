@@ -158,7 +158,7 @@ $("qr").addEventListener("click",()=>{const u=shown();if(u.length>1200||!self.qr
 $("qrsave").addEventListener("click",()=>{const a=document.createElement("a");a.href=$("qrimg").src;a.download="linkripple-qr.gif";document.body.appendChild(a);a.click();a.remove()});
 async function start(d){
  const h=location.hash.slice(1);
- if(/^[zp]=/.test(h)){try{const s=await dec(h);S=s;document.body.classList.add("view");const el=$("live");el.hidden=false;paint(el,s,true);document.title=s.name||"linkripple";document.documentElement.lang={zh:"zh-Hant",en:"en",ko:"ko"}[s.lg]||"zh-Hant";gcHit(s.gc,"/","page",false);
+ if(/^[zp]=/.test(h)){try{const s=await dec(h);S=s;document.body.classList.add("view");const el=$("live");el.hidden=false;paint(el,s,!/[?&]fixed\b/.test(location.search));document.title=s.name||"linkripple";document.documentElement.lang={zh:"zh-Hant",en:"en",ko:"ko"}[s.lg]||"zh-Hant";gcHit(s.gc,"/","page",false);
   el.addEventListener("click",e=>{const a=e.target.closest("a[data-c]");if(a){gcHit(s.gc,"click/"+a.dataset.c,a.dataset.c,true);return}if(e.target.id==="edit"){e.preventDefault();document.body.classList.remove("view");el.hidden=true;history.replaceState(null,"",location.pathname);fill()}});return}catch(e){}}
  let saved=null;try{saved=JSON.parse(localStorage.getItem("lp-draft"))}catch(e){}
  S=(d&&d.l)?d:(saved&&saved.l)?saved:structuredClone(DEF);fill()
